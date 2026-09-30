@@ -1,0 +1,707 @@
+<title>Amazon VOC&amp;Feedback 轉檔</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Sibling of「Amazon 退貨轉檔」: same tokens, same three-step layout (input → check → download). */
+:root{
+  --ground:#F3F5F2; --surface:#FFFFFF; --sunk:#E9EDE8; --line:#D5DCD5;
+  --ink:#18272A; --muted:#5A6B6C; --faint:#8A9898;
+  --accent:#0D6B58; --accent-ink:#FFFFFF; --accent-soft:#DCEEE8;
+  --warn:#A8520C; --warn-soft:#FBEBDD; --bad:#B2322A; --bad-soft:#F8E1DE;
+  --ok:#2E7A3C; --ok-soft:#E0F0E2;
+  --us:#27507A; --us-soft:#E1EAF4; --eu:#6B4A8A; --eu-soft:#ECE4F3; --jp:#A0303A; --jp-soft:#F6E3E4;
+  --voc:#3F5A2A; --voc-soft:#E6EEDC; --fb:#8A5A10; --fb-soft:#F6ECD8;
+  --shadow:0 1px 2px rgba(24,39,42,.06),0 4px 16px rgba(24,39,42,.06);
+  --sans:"IBM Plex Sans","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#111718; --surface:#182022; --sunk:#1F292B; --line:#2C3A3C;
+    --ink:#E4ECEA; --muted:#9DB0AE; --faint:#6F8583;
+    --accent:#4CC2A4; --accent-ink:#0B1A16; --accent-soft:#16332D;
+    --warn:#F0A25A; --warn-soft:#3A2715; --bad:#F08278; --bad-soft:#3D1D1A;
+    --ok:#7ACB88; --ok-soft:#18311D;
+    --us:#8CB6E6; --us-soft:#1B2B3D; --eu:#C3A4E2; --eu-soft:#2A2136; --jp:#F0949B; --jp-soft:#3A1D21;
+    --voc:#A9CC8A; --voc-soft:#1F2C17; --fb:#E8BC6E; --fb-soft:#332512;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#111718; --surface:#182022; --sunk:#1F292B; --line:#2C3A3C;
+  --ink:#E4ECEA; --muted:#9DB0AE; --faint:#6F8583;
+  --accent:#4CC2A4; --accent-ink:#0B1A16; --accent-soft:#16332D;
+  --warn:#F0A25A; --warn-soft:#3A2715; --bad:#F08278; --bad-soft:#3D1D1A;
+  --ok:#7ACB88; --ok-soft:#18311D;
+  --us:#8CB6E6; --us-soft:#1B2B3D; --eu:#C3A4E2; --eu-soft:#2A2136; --jp:#F0949B; --jp-soft:#3A1D21;
+  --voc:#A9CC8A; --voc-soft:#1F2C17; --fb:#E8BC6E; --fb-soft:#332512;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:20px;padding-block:28px 64px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.01em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:66ch}
+code{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:1px 5px;border-radius:4px}
+
+section.step{display:flex;flex-direction:column;gap:14px}
+.step-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.step-no{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h2{margin:0;font-size:17px;font-weight:600}
+.step-note{color:var(--muted);font-size:13px}
+
+.inputs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){ .inputs{grid-template-columns:minmax(0,1fr)} }
+.paste{display:flex;flex-direction:column;gap:8px;min-width:0}
+.paste label{font-weight:600}
+.paste textarea{width:100%;min-height:150px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--surface);color:var(--ink);border:1.5px dashed var(--line);border-radius:10px;padding:12px}
+.paste textarea:focus{border-color:var(--accent);border-style:solid;outline:none}
+.paste-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.paste-status{font-size:12.5px;color:var(--muted)}
+.paste-status.err{color:var(--bad)}
+
+.drop{position:relative;background:var(--surface);border:1.5px dashed var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;justify-content:center;cursor:pointer;transition:border-color .15s,background .15s;min-width:0}
+.drop:hover,.drop:focus-within{border-color:var(--accent)}
+.drop.drag{border-color:var(--accent);background:var(--accent-soft)}
+.drop.loaded{border-style:solid}
+.drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop-row{display:flex;gap:12px;align-items:center}
+.flag{flex:none;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;letter-spacing:.04em;font-family:var(--mono);background:var(--ok-soft);color:var(--ok)}
+.drop-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.drop-title{font-weight:600}
+.drop-sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.drop-sub.err{color:var(--bad)}
+.upload{display:flex;flex-direction:column;gap:10px;min-width:0}
+.upload .drop{flex:1;min-height:120px}
+.file-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sheet{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);flex:1;min-width:0}
+.sheet select{min-width:0;flex:1}
+
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible,.drop:focus-within,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--muted);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:600}
+.chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.warn b{color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.bad b{color:var(--bad)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.ok b{color:var(--ok)}
+
+.example{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:9px 14px;font-size:13px}
+
+.table-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto;box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;min-width:1040px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;background:var(--sunk);position:sticky;top:0}
+th .req{color:var(--accent)}
+tr:last-child td{border-bottom:0}
+tr.row-bad td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.row-warn td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.sep td{background:var(--sunk);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;padding:6px 12px}
+.kind{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:5px;white-space:nowrap;font-family:var(--mono)}
+.kind.voc{background:var(--voc-soft);color:var(--voc)} .kind.fb{background:var(--fb-soft);color:var(--fb)}
+.cty{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:5px;white-space:nowrap}
+.cty.us{background:var(--us-soft);color:var(--us)} .cty.eu{background:var(--eu-soft);color:var(--eu)} .cty.jp{background:var(--jp-soft);color:var(--jp)} .cty.none{background:var(--bad-soft);color:var(--bad)}
+.site{display:block;color:var(--faint);font-size:11.5px;margin-top:3px;font-family:var(--mono)}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{display:block;color:var(--faint);font-size:11.5px;margin-top:3px}
+.flagtxt{display:block;color:var(--warn);font-size:12px;margin-top:3px}
+.flagtxt.bad{color:var(--bad)}
+select,input.pd{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+select{min-width:170px}
+select.unset{border-color:var(--bad);background:var(--bad-soft)}
+input.pd{min-width:280px;font-family:var(--mono);font-size:12.5px}
+input.pd.bad{border-color:var(--bad)}
+.conv{display:block;margin-top:4px;font-family:var(--mono);font-size:12px}
+.conv.ok{color:var(--ok)} .conv.bad{color:var(--bad)} .conv.warn{color:var(--warn)} .conv.none{color:var(--faint)}
+.content{display:block;max-width:44ch;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+.empty{padding:36px 16px;text-align:center;color:var(--muted)}
+
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.gate{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 14px;font-size:13px}
+.toast{font-size:13px;color:var(--muted)}
+.toast.ok{color:var(--ok)} .toast.bad{color:var(--bad)}
+.fallback{display:flex;flex-direction:column;gap:8px}
+.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.fb-actions{display:flex;flex-wrap:wrap;gap:8px}
+.fallback textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.hint{color:var(--muted);font-size:13px;margin:0;max-width:78ch}
+details.help{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details.help summary{cursor:pointer;font-weight:600}
+details.help ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+@media (max-width:560px){ h1{font-size:23px} .wrap{padding-inline:16px} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Wonder Core · 售後登記</span>
+    <h1>Amazon VOC&amp;Feedback 轉檔</h1>
+    <p class="lede">把手動整理的 VOC 和 Feedback 表格貼進來（或上傳 Excel 檔），確認產品和購買時間後，下載成可以直接匯入售後系統的 CSV。購買時間會自動換算成台灣時間（UTC+8）。資料只在這個瀏覽器裡處理，不會上傳到任何地方。</p>
+  </header>
+
+  <section class="step" aria-labelledby="s1">
+    <div class="step-head"><span class="step-no">步驟 1</span><h2 id="s1">放入資料</h2><span class="step-note">貼上或上傳擇一</span></div>
+    <div class="inputs">
+      <div class="paste">
+        <label for="paste">從 Excel 複製後貼到這裡</label>
+        <textarea id="paste" spellcheck="false" placeholder="在 Excel 選取表格（含 Site、Item、Order ID… 標題列）→ 複製 → 點這裡貼上。&#10;VOC 表和 Feedback 表可以一起選取，也可以分兩次貼在下面。"></textarea>
+        <div class="paste-bar">
+          <button class="btn small" type="button" id="paste-clear">清空</button>
+          <span class="paste-status" id="paste-status"></span>
+        </div>
+      </div>
+      <div class="upload">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          <span class="drop-row">
+            <span class="flag">XLSX</span>
+            <span class="drop-body"><span class="drop-title">上傳 Excel 檔</span><span class="drop-sub" id="file-sub">點這裡選檔案，或把檔案拖進來</span></span>
+          </span>
+        </label>
+        <div class="file-tools">
+          <span class="sheet" id="sheet-box" hidden><label for="sheet">工作表</label><select id="sheet"></select></span>
+          <button class="btn small" type="button" id="file-clear" hidden>移除檔案</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <div class="step-head"><span class="step-no">步驟 2</span><h2 id="s2">確認產品、購買時間</h2></div>
+    <p class="hint">產品對不到時，從選單挑一個，下次遇到同樣的 Item 名稱會自動帶入。購買時間可以直接在表格裡修改，格式同 Amazon 原文，例如 <code>Sun, Sep 20, 2026 at 8:04 PM PDT</code>。</p>
+    <div class="example" id="example-note">目前顯示的是範例資料。貼上或上傳後就會換成你的資料。</div>
+    <div class="bar"><div class="chips" id="chips"></div></div>
+    <div class="table-box">
+      <table>
+        <thead><tr>
+          <th>類型</th><th>國別</th><th>產品型號 <span class="req">*</span></th><th>訂單 ID</th><th>購買時間 → 台灣時間 <span class="req">*</span></th><th>客訴內容（輸出內容）</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <div class="step-head"><span class="step-no">步驟 3</span><h2 id="s3">下載 CSV</h2><span class="step-note">欄位：國別、產品型號、訂單ID、購買日期、客訴內容、平台（固定「亞馬遜」）、來源（固定「VOC&amp;Feedback」）</span></div>
+    <div class="foot">
+      <button class="btn primary" type="button" id="download">下載 CSV</button>
+      <span class="toast" id="toast" role="status" aria-live="polite"></span>
+    </div>
+    <div class="gate" id="gate" hidden>
+      <span id="gate-text"></span>
+      <button class="btn small" type="button" id="download-anyway">仍要下載</button>
+    </div>
+    <div class="fallback" id="fallback" hidden>
+      <p class="hint"><b>這裡沒辦法直接下載。</b>請改用下面的方法，做出來的 CSV 內容一樣。</p>
+      <ol class="how">
+        <li>按「複製表格」。</li>
+        <li>開一個新的 Google 試算表（網址列輸入 <code>sheets.new</code>），點 A1，貼上。</li>
+        <li>「檔案 → 下載 → 逗號分隔值 (.csv)」，就是可以上傳到售後系統的檔案。</li>
+      </ol>
+      <div class="fb-actions">
+        <button class="btn small primary" type="button" id="copy-sheet">複製表格（貼進 Google 試算表）</button>
+        <button class="btn small" type="button" id="copy">複製 CSV 文字</button>
+      </div>
+      <textarea id="csv-text" readonly aria-label="CSV 內容"></textarea>
+    </div>
+    <details class="help">
+      <summary>換算規則</summary>
+      <ul>
+        <li>表格辨識：看標題列。有 <code>Comment Date</code> 或 <code>Rating</code> 的是 Feedback 表，沒有的是 VOC 表。沒貼標題列時，7 欄的當 Feedback、5 欄的當 VOC。</li>
+        <li>國別：US → 美國、JP → 日本，其他站（UK、DE、FR、IT、ES…）一律寫「歐洲」。</li>
+        <li>購買日期：依原文最後的時區縮寫換算成台灣時間，例如 PDT +15 小時、PST +16 小時、BST +7 小時、CEST +6 小時、JST −1 小時。沒寫時區的：JP 站當日本時間，其他當台灣時間。輸出格式 <code>2026-09-21 11:04:00</code>，與退貨工具相同。</li>
+        <li>客訴內容：VOC 照 Comment 原文。Feedback 寫成「<code>Comment Date: Comment 星星</code>」，例如 <code>2026/9/11: I do not like it. ⭐️⭐️</code>；Rating 若是數字 1–5，會換成同樣數量的 ⭐️。</li>
+        <li>產品型號：Item 對應到售後系統的產品名稱（例如 Smart → Wonder Core Smart）。Hurricup 一律手動選 01 或 Aero。手動選過的 Item，這台電腦下次會自動帶入。</li>
+        <li>排序：VOC 在前、Feedback 在後，各自照原本的順序。</li>
+        <li>檢查：訂單 ID 不是 <code>123-1234567-1234567</code> 格式、或 Feedback 的購買日期晚於留言日期時，會標黃提醒。</li>
+        <li>平台每一筆都填「亞馬遜」，來源每一筆都填「VOC&amp;Feedback」。CSV 為 UTF-8、每列以 CRLF 換行。</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- products (same list as 退貨轉檔) ---------- */
+const PRODUCTS = ["Wonder Core Smart","Fitspec","Hurricup 01","Flex Cycle","Hurricup Aero","Jump Rope","Pro Max","Replacement Springs","Rock N Fit","Rowing Set Pro","Slide Fit","Sway N Fit","Wondercise Bike","Wonder Core V2","Wonder Core Twist","Training Kit","Wonder Core 2","Flex Cycle 2","Chaircise","Timelessband","Wondercise 高登體重體脂計","FitSpec 真輕盈"];
+const RULES = [
+  ["twist","Wonder Core Twist"],["fitspec","Fitspec"],["spring","Replacement Springs"],["training kit","Training Kit"],
+  ["rowing","Rowing Set Pro"],["pro max","Pro Max"],["promax","Pro Max"],["rock n fit","Rock N Fit"],["sway n fit","Sway N Fit"],
+  ["slide fit","Slide Fit"],["slidefit","Slide Fit"],["v2","Wonder Core V2"],["upgraded","Wonder Core V2"],
+  ["wonder core 2","Wonder Core 2"],["flex cycle 2","Flex Cycle 2"],["flex cycle","Flex Cycle"],["bike","Wondercise Bike"],
+  ["jump rope","Jump Rope"],["chaircise","Chaircise"],["timeless","Timelessband"],["smart","Wonder Core Smart"]
+];
+const flat = s => (s||"").toLowerCase().replace(/[\s\-_]+/g,"");
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let itemMap = store.get("vf.itemMap", {}); // flat(item) -> product chosen by hand
+
+function matchProduct(item){
+  const k = flat(item);
+  if (!k) return {name:"", how:""};
+  if (itemMap[k]) return {name:itemMap[k], how:"manual"};
+  const exact = PRODUCTS.find(p => flat(p) === k);
+  if (exact) return {name:exact, how:"exact"};
+  if (/hurricup|hrc/.test(k)) return {name:"", how:"pick"};
+  const low = item.toLowerCase();
+  for (const [kw, name] of RULES) if (low.includes(kw) || k.includes(flat(kw))) return {name, how:"keyword"};
+  return {name:"", how:""};
+}
+
+/* ---------- time (ms values whose UTC fields = Taiwan wall clock) ---------- */
+const TZ = {PST:-8,PDT:-7,MST:-7,MDT:-6,CST:-6,CDT:-5,EST:-5,EDT:-4,AKST:-9,AKDT:-8,HST:-10,
+  GMT:0,UTC:0,WET:0,BST:1,IST:1,WEST:1,CET:1,CEST:2,EET:2,EEST:3,MSK:3,JST:9,AEST:10,AEDT:11};
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const pad = n => String(n).padStart(2,"0");
+function fmt(ms){
+  const d = new Date(ms);
+  return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+" "+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+":"+pad(d.getUTCSeconds());
+}
+function purchaseTW(raw, site){
+  const s = (raw||"").trim();
+  if (!s) return {state:"none"};
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && /([+-]\d{2}:?\d{2}|Z)$/.test(s)){
+    const ms = Date.parse(s); if (!isNaN(ms)) return {state:"ok", ms: ms + 8*3600e3, note:"ISO"};
+  }
+  const lower = s.toLowerCase();
+  const monM = lower.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?/);
+  const timeM = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (monM){
+    const mo = MONTHS.indexOf(monM[1]);
+    const yM = s.match(/\b(\d{4})\b/);
+    if (!yM) return {state:"bad", msg:"找不到年份"};
+    let dy = null;
+    const after = lower.slice(monM.index + monM[0].length).match(/^\s*(\d{1,2})(?!\d)/);
+    const before = lower.slice(0, monM.index).match(/(\d{1,2})\s*$/);
+    if (after) dy = +after[1]; else if (before) dy = +before[1];
+    if (!dy) return {state:"bad", msg:"找不到日期"};
+    if (!timeM) return {state:"bad", msg:"找不到時間"};
+    let hh = +timeM[1]; const mi = +timeM[2]; const ss = timeM[3] ? +timeM[3] : 0;
+    const apM = s.slice(timeM.index + timeM[0].length).match(/^\s*([AaPp])\.?\s?[Mm]\.?/);
+    if (apM){ const pm = apM[1].toUpperCase()==="P"; hh = (hh % 12) + (pm ? 12 : 0); }
+    let off = null, label = "";
+    const gmtM = s.match(/\b(?:GMT|UTC)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?\s*$/i);
+    if (gmtM){ off = (gmtM[1]==="-"?-1:1) * (+gmtM[2] + (gmtM[3]? +gmtM[3]/60 : 0)); label = gmtM[0].trim(); }
+    else {
+      const tzM = s.match(/\b([A-Za-z]{2,5})\s*$/);
+      if (tzM && TZ.hasOwnProperty(tzM[1].toUpperCase())){ label = tzM[1].toUpperCase(); off = TZ[label]; }
+      else if (tzM && /^(AM|PM)$/i.test(tzM[1])){ off = site==="JP" ? 9 : 8; label = site==="JP" ? "無時區，視為日本時間" : "無時區，視為台灣時間"; }
+      else return {state:"bad", msg: tzM ? "不認得時區「"+tzM[1]+"」" : "最後缺少時區（例如 PDT、BST）"};
+    }
+    const utc = Date.UTC(+yM[1], mo, dy, hh, mi, ss) - off*3600e3;
+    return {state:"ok", ms: utc + 8*3600e3, note: label};
+  }
+  const nM = s.match(/(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  if (nM && timeM){
+    let hh = +timeM[1]; const mi = +timeM[2]; const ss = timeM[3] ? +timeM[3] : 0;
+    if (/下午|午後|PM/i.test(s)) hh = (hh % 12) + 12; else if (/上午|午前|AM/i.test(s)) hh = hh % 12;
+    const wall = Date.UTC(+nM[1], +nM[2]-1, +nM[3], hh, mi, ss);
+    const tzM = s.match(/\b([A-Za-z]{2,5})\s*$/);
+    if (tzM && !/^(AM|PM)$/i.test(tzM[1])){
+      const label = tzM[1].toUpperCase();
+      if (!TZ.hasOwnProperty(label)) return {state:"bad", msg:"不認得時區「"+tzM[1]+"」"};
+      return {state:"ok", ms: wall - TZ[label]*3600e3 + 8*3600e3, note: label};
+    }
+    if (site === "JP") return {state:"ok", ms: wall - 3600e3, note:"無時區，視為日本時間 JST"};
+    return {state:"ok", ms: wall, note:"無時區，視為台灣時間"};
+  }
+  if (nM) return {state:"bad", msg:"缺少時間（時:分）"};
+  return {state:"bad", msg:"看不懂這個格式"};
+}
+// Comment Date -> {y,m,d} or null. Accepts 2026/9/11, 2026-09-11, 9/11/2026, Sep 11, 2026, 11 Sep 2026.
+function parseDay(raw){
+  const s = (raw||"").trim(); if (!s) return null;
+  let m = s.match(/^(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  if (m) return {y:+m[1], m:+m[2], d:+m[3]};
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (m){ let a=+m[1], b=+m[2], y=+m[3]; if (y<100) y+=2000; return a>12 ? {y,m:b,d:a} : {y,m:a,d:b}; }
+  const low = s.toLowerCase();
+  const mo = low.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
+  const y = s.match(/\b(\d{4})\b/);
+  if (mo && y){
+    const after = low.slice(mo.index).match(/^[a-z.]*\s*(\d{1,2})(?!\d)/);
+    const before = low.slice(0, mo.index).match(/(\d{1,2})\D*$/);
+    const d = after ? +after[1] : before ? +before[1] : null;
+    if (d) return {y:+y[1], m:MONTHS.indexOf(mo[1])+1, d};
+  }
+  return null;
+}
+const dayStr = o => o.y + "/" + o.m + "/" + o.d;
+const dayMs = o => Date.UTC(o.y, o.m-1, o.d);
+
+/* ---------- parsing a grid (rows of strings) into records ---------- */
+const H = {site:["site","國別","站點"], item:["item","產品","product"], order:["orderid","order","訂單id","訂單編號"],
+  purchase:["purchasedate","購買日期","購買時間"], comment:["comment","客訴內容","留言"], cdate:["commentdate","留言日期"], rating:["rating","評分","星等"]};
+const hnorm = v => String(v||"").toLowerCase().replace(/[\s_\-]+/g,"");
+function headerMap(row){
+  const cells = row.map(hnorm);
+  if (!cells.includes("site") && !cells.includes("orderid")) return null;
+  const map = {};
+  for (const [key, names] of Object.entries(H)){ const i = cells.findIndex(c => names.includes(c)); if (i >= 0) map[key] = i; }
+  if (map.order === undefined) return null;
+  map.kind = (map.cdate !== undefined || map.rating !== undefined) ? "fb" : "voc";
+  return map;
+}
+function gridToRecords(grid){
+  const out = []; let map = null; let seq = 0;
+  grid.forEach(row => {
+    const cells = row.map(v => v == null ? "" : String(v).replace(/\r/g,"").trim());
+    if (!cells.some(Boolean)) return;
+    const h = headerMap(cells);
+    if (h){ map = h; return; }
+    let rec;
+    if (map){
+      const g = k => map[k] === undefined ? "" : (cells[map[k]] || "");
+      rec = {kind: map.kind, site:g("site"), item:g("item"), order:g("order"), purchase:g("purchase"), comment:g("comment"), cdate:g("cdate"), rating:g("rating")};
+    } else {
+      // No header seen: positional, starting at the first non-empty cell.
+      const start = cells.findIndex(Boolean);
+      let c = cells.slice(start); while (c.length && !c[c.length-1]) c.pop();
+      const kind = c.length >= 6 ? "fb" : "voc";
+      rec = {kind, site:c[0]||"", item:c[1]||"", order:c[2]||"", purchase:c[3]||"", comment:c[4]||"", cdate:c[5]||"", rating:c[6]||""};
+    }
+    if (!rec.order && !rec.comment) return;
+    rec.seq = seq++;
+    out.push(rec);
+  });
+  return out;
+}
+function parseTSV(text){
+  text = text.replace(/^﻿/,"");
+  const rows = []; let row = [], field = "", q = false;
+  for (let i=0;i<text.length;i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"' && field === "") q = true;
+    else if (c === "\t"){ row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(field); field = ""; rows.push(row); row = []; }
+    else field += c;
+  }
+  if (field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+// Excel sheet -> grid of strings; real date cells become "Y/M/D" (or "Y/M/D H:MM" when they carry a time).
+function sheetToGrid(ws){
+  if (!ws || !ws["!ref"]) return [];
+  const r = XLSX.utils.decode_range(ws["!ref"]); const grid = [];
+  for (let R = r.s.r; R <= r.e.r; R++){
+    const row = [];
+    for (let C = r.s.c; C <= r.e.c; C++){
+      const cell = ws[XLSX.utils.encode_cell({r:R,c:C})];
+      if (!cell){ row.push(""); continue; }
+      if (cell.t === "n" && cell.z && XLSX.SSF.is_date(cell.z)){
+        const p = XLSX.SSF.parse_date_code(cell.v);
+        row.push(p.H || p.M ? p.y+"/"+p.m+"/"+p.d+" "+p.H+":"+pad(p.M) : p.y+"/"+p.m+"/"+p.d);
+      } else if (cell.t === "d" && cell.v instanceof Date){
+        const d = cell.v; row.push(d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate());
+      } else row.push(cell.v == null ? "" : String(cell.v));
+    }
+    grid.push(row);
+  }
+  return grid;
+}
+
+/* ---------- state ---------- */
+const EXAMPLE_GRID = [
+  ["Site","Item","Order ID","Purchase\nDate","Comment","Comment Date","Rating"],
+  ["US","Slide Fit","111-0000000-0000001","Sun, Sep 20, 2026 at 6:36 AM PDT","The wheel feels wobbly after a week.","2026/9/24","⭐️⭐️"],
+  ["Site","Item","Order ID","Purchase\nDate","Comment"],
+  ["JP","Sway N Fit","250-0000000-0000002","Tue, Sep 1, 2026, 2:41 AM JST","Louder than I expected when used at night."],
+  ["US","Smart","114-0000000-0000003","Thu, Sep 17, 2026 at 3:07 AM PDT","Not as Expected|Poor quality"],
+  ["UK","Pro Max","203-0000000-0000004","Fri, 18 Sep 2026, 17:39 BST","Changed Mind|Didn't mean to buy"]
+];
+const state = { rows: [], example: true, pasteRows: [], fileRows: [], wb: null, fileName: "" };
+const $ = id => document.getElementById(id);
+const decorate = r => { r.id = (r.id || Math.random().toString(36).slice(2)); r.product = matchProduct(r.item).name; return r; };
+
+function rebuild(){
+  const src = state.pasteRows.concat(state.fileRows);
+  state.example = !src.length;
+  state.rows = state.example ? gridToRecords(EXAMPLE_GRID).map(decorate) : src;
+  render();
+}
+function ordered(){
+  const voc = state.rows.filter(r => r.kind === "voc"), fb = state.rows.filter(r => r.kind === "fb");
+  return {voc, fb, all: voc.concat(fb)};
+}
+function siteInfo(site){
+  const s = (site||"").trim().toUpperCase();
+  if (!s) return {label:"", cls:"none"};
+  if (s === "US" || s === "USA") return {label:"美國", cls:"us"};
+  if (s === "JP" || s === "JAPAN") return {label:"日本", cls:"jp"};
+  return {label:"歐洲", cls:"eu"};
+}
+function complaint(r){
+  if (r.kind !== "fb") return r.comment;
+  const d = parseDay(r.cdate);
+  let rating = (r.rating||"").trim();
+  if (/^[1-5](\.0)?$/.test(rating)) rating = "⭐️".repeat(parseInt(rating,10));
+  const body = [r.comment, rating].filter(Boolean).join(" ");
+  const prefix = d ? dayStr(d) : (r.cdate||"").trim();
+  return prefix ? prefix + ": " + body : body;
+}
+function evaluate(r){
+  const site = siteInfo(r.site);
+  const siteCode = (r.site||"").trim().toUpperCase();
+  const p = purchaseTW(r.purchase, siteCode);
+  const flags = [];
+  let pState = p.state, pMsg = "";
+  if (p.state === "ok"){
+    pMsg = fmt(p.ms) + (p.note ? "  ←  " + p.note : "");
+    if (r.kind === "fb"){
+      const d = parseDay(r.cdate);
+      if (d && Date.UTC(new Date(p.ms).getUTCFullYear(), new Date(p.ms).getUTCMonth(), new Date(p.ms).getUTCDate()) > dayMs(d) + 86400e3){
+        pState = "warn"; pMsg = fmt(p.ms) + "  ⚠ 比留言日期還晚";
+      }
+    }
+  } else if (p.state === "bad") pMsg = p.msg; else pMsg = "尚未填寫";
+  const orderOk = /^\d{3}-\d{7}-\d{7}$/.test((r.order||"").trim());
+  if (!orderOk) flags.push("訂單 ID 格式不像 Amazon（123-1234567-1234567）");
+  if (r.kind === "fb" && r.cdate && !parseDay(r.cdate)) flags.push("看不懂留言日期「" + r.cdate + "」");
+  return {site, p, pState, pMsg, orderOk, flags, productOk: !!r.product, siteOk: !!site.label};
+}
+
+/* ---------- render ---------- */
+function render(){
+  $("example-note").hidden = !state.example;
+  const tb = $("tbody"); tb.textContent = "";
+  const {voc, fb} = ordered();
+  if (!voc.length && !fb.length){
+    const tr = document.createElement("tr"); const td = document.createElement("td");
+    td.colSpan = 6; td.className = "empty"; td.textContent = "沒有讀到資料。請確認有貼到含 Order ID 的列。";
+    tr.appendChild(td); tb.appendChild(tr); updateSummary(); return;
+  }
+  const sep = (label, n) => { const tr = document.createElement("tr"); tr.className = "sep"; const td = document.createElement("td"); td.colSpan = 6; td.textContent = label + " · " + n + " 筆"; tr.appendChild(td); tb.appendChild(tr); };
+  if (voc.length){ sep("VOC", voc.length); voc.forEach(r => tb.appendChild(buildRow(r))); }
+  if (fb.length){ sep("Feedback", fb.length); fb.forEach(r => tb.appendChild(buildRow(r))); }
+  updateSummary();
+}
+function buildRow(r){
+  const tr = document.createElement("tr"); tr.dataset.id = r.id;
+  const td = () => tr.appendChild(document.createElement("td"));
+
+  const c0 = td(); const k = document.createElement("span"); k.className = "kind " + r.kind; k.textContent = r.kind === "fb" ? "Feedback" : "VOC"; c0.appendChild(k);
+
+  const c1 = td(); const cty = document.createElement("span"); c1.appendChild(cty);
+  const st = document.createElement("span"); st.className = "site"; st.textContent = r.site || "（沒有 Site）"; c1.appendChild(st);
+
+  const c2 = td(); const sel = document.createElement("select"); sel.id = "prod-" + r.id; sel.setAttribute("aria-label","產品型號 " + r.order);
+  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "— 請選擇產品 —"; sel.appendChild(o0);
+  PRODUCTS.forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.appendChild(o); });
+  sel.value = r.product || "";
+  sel.addEventListener("change", () => {
+    r.product = sel.value;
+    const key = flat(r.item);
+    if (!state.example && key){
+      if (sel.value) itemMap[key] = sel.value; else delete itemMap[key];
+      store.set("vf.itemMap", itemMap);
+      state.rows.forEach(o => { if (o !== r && flat(o.item) === key){ o.product = sel.value; const s2 = $("prod-"+o.id); if (s2){ s2.value = sel.value; refreshRow(o); } } });
+    }
+    refreshRow(r); updateSummary();
+  });
+  c2.appendChild(sel);
+  const it = document.createElement("span"); it.className = "sub"; it.textContent = "Item：" + (r.item || "（空白）"); c2.appendChild(it);
+  if (matchProduct(r.item).how === "pick"){ const pk = document.createElement("span"); pk.className = "flagtxt bad pick"; pk.textContent = "Hurricup：請選 01 或 Aero"; c2.appendChild(pk); }
+
+  const c3 = td(); const oid = document.createElement("span"); oid.className = "mono"; oid.textContent = r.order || "（空白）"; c3.appendChild(oid);
+  const of = document.createElement("span"); of.className = "flagtxt oflag"; c3.appendChild(of);
+
+  const c4 = td(); const inp = document.createElement("input"); inp.className = "pd"; inp.id = "pd-" + r.id; inp.type = "text";
+  inp.placeholder = "Sun, Sep 20, 2026 at 8:04 PM PDT"; inp.value = r.purchase; inp.autocomplete = "off"; inp.spellcheck = false;
+  inp.setAttribute("aria-label","購買時間 " + r.order);
+  inp.addEventListener("input", () => { r.purchase = inp.value; refreshRow(r); updateSummary(); });
+  c4.appendChild(inp);
+  const conv = document.createElement("span"); conv.className = "conv"; c4.appendChild(conv);
+
+  const c5 = td(); const ct = document.createElement("span"); ct.className = "content"; c5.appendChild(ct);
+  const cf = document.createElement("span"); cf.className = "flagtxt cflag"; c5.appendChild(cf);
+
+  refreshRow(r, tr);
+  return tr;
+}
+function refreshRow(r, trIn){
+  const tr = trIn || document.querySelector('tr[data-id="'+CSS.escape(r.id)+'"]'); if (!tr) return;
+  const e = evaluate(r);
+  const cty = tr.querySelector(".cty") || tr.children[1].firstChild;
+  cty.className = "cty " + e.site.cls; cty.textContent = e.site.label || "缺 Site";
+  tr.querySelector("select").classList.toggle("unset", !e.productOk);
+  const pk = tr.querySelector(".pick"); if (pk) pk.hidden = e.productOk;
+  tr.querySelector("input.pd").classList.toggle("bad", e.pState === "bad");
+  const conv = tr.querySelector(".conv"); conv.textContent = e.pMsg;
+  conv.className = "conv " + (e.pState==="ok"?"ok":e.pState==="bad"?"bad":e.pState==="warn"?"warn":"none");
+  const of = tr.querySelector(".oflag"); of.textContent = e.orderOk ? "" : e.flags[0]; of.hidden = e.orderOk;
+  tr.querySelector(".content").textContent = complaint(r);
+  const cflags = e.flags.filter(f => f.startsWith("看不懂留言"));
+  const cf = tr.querySelector(".cflag"); cf.textContent = cflags.join(""); cf.hidden = !cflags.length;
+  const bad = !e.productOk || e.pState === "bad" || !e.siteOk;
+  tr.classList.toggle("row-bad", bad);
+  tr.classList.toggle("row-warn", !bad && (e.pState === "none" || e.pState === "warn" || e.flags.length > 0));
+}
+function counts(){
+  const {voc, fb, all} = ordered(); const c = {total: all.length, voc: voc.length, fb: fb.length, missing:0, bad:0, noProd:0, warn:0, order:0, site:0};
+  all.forEach(r => { const e = evaluate(r);
+    if (!e.productOk) c.noProd++; if (e.pState==="none") c.missing++; if (e.pState==="bad") c.bad++; if (e.pState==="warn") c.warn++;
+    if (!e.orderOk) c.order++; if (!e.siteOk) c.site++; });
+  return c;
+}
+function updateSummary(){
+  const c = counts(); const box = $("chips"); box.textContent = "";
+  const chip = (cls, label, n) => { const s = document.createElement("span"); s.className = "chip " + cls; s.append(label + " "); const b = document.createElement("b"); b.textContent = n; s.appendChild(b); box.appendChild(s); };
+  chip("", "共", c.total + " 筆");
+  if (c.voc) chip("", "VOC", c.voc); if (c.fb) chip("", "Feedback", c.fb);
+  if (c.noProd) chip("bad", "產品未選", c.noProd);
+  if (c.site) chip("bad", "缺 Site", c.site);
+  if (c.bad) chip("bad", "時間看不懂", c.bad);
+  if (c.missing) chip("warn", "未填購買時間", c.missing);
+  if (c.warn) chip("warn", "購買晚於留言", c.warn);
+  if (c.order) chip("warn", "訂單 ID 可疑", c.order);
+  if (c.total && !c.noProd && !c.site && !c.bad && !c.missing && !c.warn && !c.order) chip("ok", "全部檢查通過", "✓");
+  $("download").disabled = !c.total;
+  $("gate").hidden = true;
+}
+
+/* ---------- CSV ---------- */
+function csvField(v){ v = v == null ? "" : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+function tsvField(v){ v = v == null ? "" : String(v); return /["\t\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+function buildTable(){
+  const out = [["國別","產品型號","訂單ID","購買日期","客訴內容","平台","來源"]];
+  ordered().all.forEach(r => {
+    const e = evaluate(r);
+    out.push([e.site.label, r.product || "", (r.order||"").trim(), e.p.state === "ok" ? fmt(e.p.ms) : "", complaint(r), "亞馬遜", "VOC&Feedback"]);
+  });
+  return out;
+}
+const buildCSV = () => buildTable().map(row => row.map(csvField).join(",")).join("\r\n");
+const buildTSV = () => buildTable().map(row => row.map(tsvField).join("\t")).join("\n");
+function fileName(){ const d = new Date(Date.now() + 8*3600e3); return "Amazon_VOC_Feedback_" + d.getUTCFullYear() + pad(d.getUTCMonth()+1) + pad(d.getUTCDate()) + ".csv"; }
+
+/* ---------- download ---------- */
+const IN_CLAUDE = !!(window.claude && typeof window.claude.use === "function");
+const dlReady = IN_CLAUDE ? window.claude.use("downloads").catch(()=>null) : Promise.resolve(null);
+function toast(msg, kind){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (kind ? " " + kind : ""); }
+let lastCSV = "", lastTSV = "";
+async function doDownload(){
+  $("gate").hidden = true;
+  const csv = buildCSV(), name = fileName();
+  lastCSV = csv; lastTSV = buildTSV(); $("csv-text").value = csv;
+  const dl = await dlReady;
+  if (dl){
+    try { await dl.save({filename: name, data: csv}); toast("已存成 " + name, "ok"); $("fallback").hidden = true; }
+    catch(err){
+      const code = err && err.code;
+      if (code === "declined") toast("已取消下載", "");
+      else if (code === "rate_limited") toast("存檔視窗已經開著，請先處理那個視窗", "bad");
+      else { toast("這裡沒辦法直接下載，請用下方的方法", "bad"); $("fallback").hidden = false; }
+    }
+    return;
+  }
+  if (!IN_CLAUDE){
+    try {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      toast("已下載 " + name, "ok"); $("fallback").hidden = true; return;
+    } catch(e){}
+  }
+  $("fallback").hidden = false;
+  toast("這裡沒辦法直接下載，請用下方的方法", "bad");
+}
+$("download").addEventListener("click", () => {
+  const c = counts(); const issues = [];
+  if (state.example) issues.push("目前是範例資料");
+  if (c.noProd) issues.push(c.noProd + " 筆沒選產品");
+  if (c.site) issues.push(c.site + " 筆沒有 Site");
+  if (c.bad) issues.push(c.bad + " 筆時間看不懂");
+  if (c.missing) issues.push(c.missing + " 筆沒填購買時間");
+  if (c.warn) issues.push(c.warn + " 筆購買時間晚於留言日期");
+  if (c.order) issues.push(c.order + " 筆訂單 ID 格式可疑");
+  if (issues.length){ $("gate-text").textContent = issues.join("、") + "。確定要下載嗎？"; $("gate").hidden = false; return; }
+  doDownload();
+});
+$("download-anyway").addEventListener("click", doDownload);
+async function copyText(text, okMsg){
+  try { await navigator.clipboard.writeText(text); toast(okMsg, "ok"); }
+  catch(e){ const ta = $("csv-text"); ta.value = text; ta.focus(); ta.select(); toast("已選取全部文字，請按 Ctrl+C（Mac 按 ⌘C）複製", ""); }
+}
+$("copy-sheet").addEventListener("click", () => copyText(lastTSV, "已複製表格，請貼到 Google 試算表的 A1"));
+$("copy").addEventListener("click", () => copyText(lastCSV, "已複製 CSV 文字"));
+
+/* ---------- paste ---------- */
+function readPaste(){
+  const text = $("paste").value;
+  const st = $("paste-status");
+  if (!text.trim()){ state.pasteRows = []; st.textContent = ""; st.classList.remove("err"); rebuild(); return; }
+  const recs = gridToRecords(parseTSV(text)).map(decorate);
+  state.pasteRows = recs;
+  if (recs.length){
+    const v = recs.filter(r=>r.kind==="voc").length, f = recs.length - v;
+    st.textContent = "讀到 " + recs.length + " 筆（VOC " + v + "、Feedback " + f + "）"; st.classList.remove("err");
+  } else { st.textContent = "沒讀到資料。請從 Excel 直接選取儲存格複製，要包含 Order ID 那一欄。"; st.classList.add("err"); }
+  rebuild();
+}
+let pt; $("paste").addEventListener("input", () => { clearTimeout(pt); pt = setTimeout(readPaste, 150); });
+$("paste-clear").addEventListener("click", () => { $("paste").value = ""; readPaste(); });
+
+/* ---------- upload ---------- */
+const drop = $("drop"), fileInput = $("file"), fileSub = $("file-sub");
+function loadSheet(name){
+  const recs = gridToRecords(sheetToGrid(state.wb.Sheets[name])).map(decorate);
+  state.fileRows = recs;
+  const v = recs.filter(r=>r.kind==="voc").length, f = recs.length - v;
+  fileSub.textContent = state.fileName + " · " + recs.length + " 筆（VOC " + v + "、Feedback " + f + "）";
+  fileSub.classList.toggle("err", !recs.length);
+  if (!recs.length) fileSub.textContent = state.fileName + "：這個工作表沒讀到資料，請換一個工作表";
+  rebuild();
+}
+async function loadFile(file){
+  if (!file) return;
+  if (typeof XLSX === "undefined"){ fileSub.textContent = "讀取 Excel 的元件沒有載入，請重新整理頁面，或改用左邊的貼上方式"; fileSub.classList.add("err"); return; }
+  try {
+    const buf = await file.arrayBuffer();
+    state.wb = XLSX.read(buf, {type:"array", cellDates:false, cellNF:true});
+    state.fileName = file.name;
+    const sel = $("sheet"); sel.textContent = "";
+    state.wb.SheetNames.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+    // Pick the first sheet that yields records.
+    let pick = state.wb.SheetNames[0];
+    for (const n of state.wb.SheetNames){ if (gridToRecords(sheetToGrid(state.wb.Sheets[n])).length){ pick = n; break; } }
+    sel.value = pick; $("sheet-box").hidden = state.wb.SheetNames.length < 2;
+    drop.classList.add("loaded"); $("file-clear").hidden = false;
+    loadSheet(pick);
+  } catch(err){
+    fileSub.textContent = file.name + "：打不開這個檔案（" + (err.message || err) + "）"; fileSub.classList.add("err");
+  }
+}
+$("sheet").addEventListener("change", e => loadSheet(e.target.value));
+fileInput.addEventListener("change", () => { loadFile(fileInput.files[0]); fileInput.value = ""; });
+["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; loadFile(f); });
+$("file-clear").addEventListener("click", e => {
+  state.wb = null; state.fileRows = []; drop.classList.remove("loaded"); $("file-clear").hidden = true; $("sheet-box").hidden = true;
+  fileSub.textContent = "點這裡選檔案，或把檔案拖進來"; fileSub.classList.remove("err");
+  rebuild();
+});
+
+rebuild();
+})();
+</script>
