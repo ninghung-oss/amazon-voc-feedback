@@ -1,3 +1,10 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
 <title>Amazon VOC&amp;Feedback 轉檔</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,11 +85,9 @@ h2{margin:0;font-size:17px;font-weight:600}
 .drop-title{font-weight:600}
 .drop-sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .drop-sub.err{color:var(--bad)}
-.upload{display:flex;flex-direction:column;gap:10px;min-width:0}
-.upload .drop{flex:1;min-height:120px}
-.file-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.sheet{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);flex:1;min-width:0}
-.sheet select{min-width:0;flex:1}
+.drop .sheet{position:relative;z-index:2;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.drop .sheet select{min-width:0;flex:1}
+.drop .clear{position:relative;z-index:2;align-self:flex-start}
 
 .btn{font:inherit;font-size:14px;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500}
 .btn:hover{border-color:var(--muted)}
@@ -164,19 +169,15 @@ details.help ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);display:f
           <span class="paste-status" id="paste-status"></span>
         </div>
       </div>
-      <div class="upload">
-        <label class="drop" id="drop">
-          <input type="file" id="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-          <span class="drop-row">
-            <span class="flag">XLSX</span>
-            <span class="drop-body"><span class="drop-title">上傳 Excel 檔</span><span class="drop-sub" id="file-sub">點這裡選檔案，或把檔案拖進來</span></span>
-          </span>
-        </label>
-        <div class="file-tools">
-          <span class="sheet" id="sheet-box" hidden><label for="sheet">工作表</label><select id="sheet"></select></span>
-          <button class="btn small" type="button" id="file-clear" hidden>移除檔案</button>
-        </div>
-      </div>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <span class="drop-row">
+          <span class="flag">XLSX</span>
+          <span class="drop-body"><span class="drop-title">上傳 Excel 檔</span><span class="drop-sub" id="file-sub">點這裡選檔案，或把檔案拖進來</span></span>
+        </span>
+        <span class="sheet" id="sheet-box" hidden><span>工作表</span><select id="sheet" aria-label="選擇工作表"></select></span>
+        <button class="btn small clear" type="button" id="file-clear" hidden>移除檔案</button>
+      </label>
     </div>
   </section>
 
@@ -196,7 +197,7 @@ details.help ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);display:f
   </section>
 
   <section class="step" aria-labelledby="s3">
-    <div class="step-head"><span class="step-no">步驟 3</span><h2 id="s3">下載 CSV</h2><span class="step-note">欄位：國別、產品型號、訂單ID、購買日期、客訴內容、平台（固定「亞馬遜」）、來源（固定「VOC&amp;Feedback」）</span></div>
+    <div class="step-head"><span class="step-no">步驟 3</span><h2 id="s3">下載 CSV</h2><span class="step-note">欄位：國別、產品型號、訂單ID、購買日期、客訴內容、平台（固定「亞馬遜」）、來源（固定「VOC&amp;Feedback」）、問題分類（固定「商品問題反映」）、處理方式（固定「其他」）</span></div>
     <div class="foot">
       <button class="btn primary" type="button" id="download">下載 CSV</button>
       <span class="toast" id="toast" role="status" aria-live="polite"></span>
@@ -228,7 +229,7 @@ details.help ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);display:f
         <li>產品型號：Item 對應到售後系統的產品名稱（例如 Smart → Wonder Core Smart）。Hurricup 一律手動選 01 或 Aero。手動選過的 Item，這台電腦下次會自動帶入。</li>
         <li>排序：VOC 在前、Feedback 在後，各自照原本的順序。</li>
         <li>檢查：訂單 ID 不是 <code>123-1234567-1234567</code> 格式、或 Feedback 的購買日期晚於留言日期時，會標黃提醒。</li>
-        <li>平台每一筆都填「亞馬遜」，來源每一筆都填「VOC&amp;Feedback」。CSV 為 UTF-8、每列以 CRLF 換行。</li>
+        <li>平台每一筆都填「亞馬遜」，來源每一筆都填「VOC&amp;Feedback」，問題分類每一筆都填「商品問題反映」，處理方式每一筆都填「其他」。CSV 為 UTF-8、每列以 CRLF 換行。</li>
       </ul>
     </details>
   </section>
@@ -584,10 +585,10 @@ function updateSummary(){
 function csvField(v){ v = v == null ? "" : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
 function tsvField(v){ v = v == null ? "" : String(v); return /["\t\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
 function buildTable(){
-  const out = [["國別","產品型號","訂單ID","購買日期","客訴內容","平台","來源"]];
+  const out = [["國別","產品型號","訂單ID","購買日期","客訴內容","平台","來源","問題分類","處理方式"]];
   ordered().all.forEach(r => {
     const e = evaluate(r);
-    out.push([e.site.label, r.product || "", (r.order||"").trim(), e.p.state === "ok" ? fmt(e.p.ms) : "", complaint(r), "亞馬遜", "VOC&Feedback"]);
+    out.push([e.site.label, r.product || "", (r.order||"").trim(), e.p.state === "ok" ? fmt(e.p.ms) : "", complaint(r), "亞馬遜", "VOC&Feedback", "商品問題反映", "其他"]);
   });
   return out;
 }
@@ -696,7 +697,10 @@ fileInput.addEventListener("change", () => { loadFile(fileInput.files[0]); fileI
 ["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("drag"); }));
 ["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("drag"); }));
 drop.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; loadFile(f); });
+$("sheet-box").addEventListener("click", e => e.preventDefault(), true);
+$("sheet").addEventListener("mousedown", e => e.stopPropagation());
 $("file-clear").addEventListener("click", e => {
+  e.preventDefault(); e.stopPropagation();
   state.wb = null; state.fileRows = []; drop.classList.remove("loaded"); $("file-clear").hidden = true; $("sheet-box").hidden = true;
   fileSub.textContent = "點這裡選檔案，或把檔案拖進來"; fileSub.classList.remove("err");
   rebuild();
@@ -705,3 +709,6 @@ $("file-clear").addEventListener("click", e => {
 rebuild();
 })();
 </script>
+
+</body>
+</html>
