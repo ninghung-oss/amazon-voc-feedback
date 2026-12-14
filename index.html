@@ -224,7 +224,7 @@ details.help ul{margin:10px 0 2px;padding-left:20px;color:var(--muted);display:f
       <ul>
         <li>表格辨識：看標題列。有 <code>Comment Date</code> 或 <code>Rating</code> 的是 Feedback 表，沒有的是 VOC 表。沒貼標題列時，7 欄的當 Feedback、5 欄的當 VOC。</li>
         <li>國別：US → 美國、JP → 日本，其他站（UK、DE、FR、IT、ES…）一律寫「歐洲」。</li>
-        <li>購買日期：依原文最後的時區縮寫換算成台灣時間，例如 PDT +15 小時、PST +16 小時、BST +7 小時、CEST +6 小時、JST −1 小時。沒寫時區的：JP 站當日本時間，其他當台灣時間。輸出格式 <code>2026-09-21 11:04:00</code>，與退貨工具相同。</li>
+        <li>購買日期：依原文最後的時區縮寫換算成台灣時間，例如 PDT +15 小時、PST +16 小時、BST +7 小時、CET／MET +7 小時、CEST／MEST +6 小時、JST −1 小時。沒寫時區的：JP 站當日本時間，其他當台灣時間。輸出格式 <code>2026-09-21 11:04:00</code>，與退貨工具相同。</li>
         <li>客訴內容：VOC 照 Comment 原文。Feedback 寫成「<code>Comment Date: Comment 星星</code>」，例如 <code>2026/9/11: I do not like it. ⭐️⭐️</code>；Rating 若是數字 1–5，會換成同樣數量的 ⭐️。</li>
         <li>產品型號：Item 對應到售後系統的產品名稱（例如 Smart → Wonder Core Smart）。Hurricup 一律手動選 01 或 Aero。手動選過的 Item，這台電腦下次會自動帶入。</li>
         <li>排序：VOC 在前、Feedback 在後，各自照原本的順序。</li>
@@ -269,7 +269,7 @@ function matchProduct(item){
 
 /* ---------- time (ms values whose UTC fields = Taiwan wall clock) ---------- */
 const TZ = {PST:-8,PDT:-7,MST:-7,MDT:-6,CST:-6,CDT:-5,EST:-5,EDT:-4,AKST:-9,AKDT:-8,HST:-10,
-  GMT:0,UTC:0,WET:0,BST:1,IST:1,WEST:1,CET:1,CEST:2,EET:2,EEST:3,MSK:3,JST:9,AEST:10,AEDT:11};
+  GMT:0,UTC:0,WET:0,BST:1,IST:1,WEST:1,CET:1,CEST:2,MET:1,MEST:2,MEZ:1,MESZ:2,EET:2,EEST:3,MSK:3,JST:9,AEST:10,AEDT:11};
 const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 const pad = n => String(n).padStart(2,"0");
 function fmt(ms){
